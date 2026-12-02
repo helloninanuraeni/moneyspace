@@ -3643,10 +3643,8 @@ const MASCOT_POSE_IMGS = {"happy":"data:image/webp;base64,UklGRnDeAABXRUJQVlA4WA
       appState.logs.unshift(newTx);
       saveStateToStorage();
 
-      if (window.moneiraSyncTransaction) {
-        window.moneiraSyncTransaction('save', newTx)
-          .then(() => openToast('Transaksi tersimpan di MONEIRA dan Google Spreadsheet.'))
-          .catch(err => openToast('Tersimpan di aplikasi, tetapi gagal ke Spreadsheet: ' + err.message));
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.addTransactionFromWeb({ tanggal: dateISO, jenis: appState.txType, kategori, catatan, nominal, metode });
       }
 
       document.getElementById('txAmount').value = '';
@@ -4556,10 +4554,11 @@ const MASCOT_POSE_IMGS = {"happy":"data:image/webp;base64,UklGRnDeAABXRUJQVlA4WA
       tx.status = document.getElementById('editTxStatus').value;
 
       saveStateToStorage();
-      if (window.moneiraSyncTransaction) {
-        window.moneiraSyncTransaction('save', tx)
-          .then(() => openToast('Perubahan tersimpan di MONEIRA dan Google Spreadsheet.'))
-          .catch(err => openToast('Perubahan tersimpan di aplikasi, tetapi gagal ke Spreadsheet: ' + err.message));
+      if (tx.sheetRow && typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.updateTransactionFromWeb({
+          row: tx.sheetRow, tanggal: tx.dateISO, jenis: tx.jenis,
+          kategori: tx.kategori, catatan: tx.catatan, nominal: tx.nominal, metode: tx.metode
+        });
       }
 
       document.getElementById('editLogModal').classList.add('hidden');
@@ -4571,10 +4570,8 @@ const MASCOT_POSE_IMGS = {"happy":"data:image/webp;base64,UklGRnDeAABXRUJQVlA4WA
       const tx = appState.logs.find(x => x.id === id);
       appState.logs = appState.logs.filter(x => x.id !== id);
       saveStateToStorage();
-      if (tx && window.moneiraSyncTransaction) {
-        window.moneiraSyncTransaction('delete', tx)
-          .then(() => openToast('Transaksi dihapus dari aplikasi dan Spreadsheet.'))
-          .catch(err => openToast('Dihapus dari aplikasi, tetapi gagal menghapus di Spreadsheet: ' + err.message));
+      if (tx && tx.sheetRow && typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.deleteTransactionFromWeb(tx.sheetRow);
       }
       renderAll();
       openToast('Transaksi dihapus permanen.');
@@ -6054,12 +6051,6 @@ const MASCOT_POSE_IMGS = {"happy":"data:image/webp;base64,UklGRnDeAABXRUJQVlA4WA
         nominal: amt
       });
       saveStateToStorage();
-      const splitTx = appState.logs[0];
-      if (window.moneiraSyncTransaction) {
-        window.moneiraSyncTransaction('save', splitTx)
-          .then(() => openToast('Bagian patungan tersimpan di MONEIRA dan Spreadsheet.'))
-          .catch(err => openToast('Tersimpan di aplikasi, tetapi gagal ke Spreadsheet: ' + err.message));
-      }
       renderAll();
       openToast(`Bagian ${myRow.participant.name} (${sbFmt(amt)}) dicatat ke Log Transaksi!`);
     }
@@ -6402,19 +6393,11 @@ const MASCOT_POSE_IMGS = {"happy":"data:image/webp;base64,UklGRnDeAABXRUJQVlA4WA
       const catatan = document.getElementById('dayModalNotes').value.trim() || '-';
       const dateDisp = new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
       const ex = dayModal.editId ? appState.logs.find(t => t.id === dayModal.editId) : null;
-      let savedTx;
-      if (ex) {
-        Object.assign(ex, { dateISO: iso, dateDisp, jenis: dayModal.type, kategori, catatan, metode, nominal, status: dayModal.status });
-        savedTx = ex;
-      } else {
-        savedTx = { id: Date.now(), dateISO: iso, dateDisp, jenis: dayModal.type, kategori, catatan, metode, nominal, status: dayModal.status };
-        appState.logs.unshift(savedTx);
-      }
+      if (ex) Object.assign(ex, { jenis: dayModal.type, kategori, catatan, metode, nominal, status: dayModal.status });
+      else appState.logs.unshift({ id: Date.now(), dateISO: iso, dateDisp, jenis: dayModal.type, kategori, catatan, metode, nominal, status: dayModal.status });
       saveStateToStorage();
-      if (window.moneiraSyncTransaction) {
-        window.moneiraSyncTransaction('save', savedTx)
-          .then(() => openToast('Transaksi kalender tersimpan di Spreadsheet.'))
-          .catch(err => openToast('Tersimpan di aplikasi, tetapi gagal ke Spreadsheet: ' + err.message));
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.addTransactionFromWeb({ tanggal: iso, jenis: dayModal.type, kategori, catatan, nominal, metode });
       }
       document.getElementById('dayModalAmount').value = '';
       document.getElementById('dayModalNotes').value = '';
@@ -7860,38 +7843,6 @@ Saving Categories (comma separated)=Kategori Saving (pisahkan koma)`;
   c4.querySelectorAll('[data-cat]').forEach(i => { i.value = (appState.categories[i.dataset.cat] || []).join(','); });
 
   const OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-
-  // Bridge sinkronisasi untuk file HTML yang dibuka langsung di browser.
-  window.moneiraSyncTransaction = async function(mode, tx) {
-    const u = (P.sheetUrl || '').trim();
-    if (!OK.test(u)) throw new Error('URL Apps Script belum valid. Periksa Pengaturan MONEIRA.');
-    const params = new URLSearchParams();
-    if (mode === 'delete') {
-      params.set('action', 'deleteTransaction');
-      params.set('id', String(tx.id));
-    } else {
-      params.set('action', 'saveTransaction');
-      params.set('id', String(tx.id));
-      params.set('dateISO', tx.dateISO || '');
-      params.set('jenis', tx.jenis || 'Expense');
-      params.set('kategori', tx.kategori || 'Lainnya');
-      params.set('catatan', tx.catatan || '-');
-      params.set('metode', tx.metode || 'Cash');
-      params.set('nominal', String(Number(tx.nominal) || 0));
-      params.set('status', tx.status === 'Pending' ? 'Pending' : 'Done');
-    }
-    const response = await fetch(u + '?' + params.toString(), {
-      method: 'GET',
-      redirect: 'follow',
-      cache: 'no-store'
-    });
-    const result = await response.json();
-    if (!result || result.ok !== true) {
-      throw new Error((result && result.error) || 'Google Spreadsheet menolak perubahan.');
-    }
-    return result;
-  };
-
   const g = (o, ...ks) => { for (const k of ks) for (const z in o) if (z.toLowerCase() === k) return o[z]; };
   async function pull() {
     const u = (P.sheetUrl || '').trim(), st = $('gsSt');
@@ -7900,20 +7851,17 @@ Saving Categories (comma separated)=Kategori Saving (pisahkan koma)`;
     try {
       const r = await fetch(u + '?action=pull'); if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json(), a = Array.isArray(j) ? j : (j.logs || j.data || j.transactions || j.rows); if (!Array.isArray(a)) throw new Error('format data tidak dikenali');
-      let n = 0, updated = 0;
+      const key = l => [l.dateISO, l.jenis, l.kategori, l.nominal].join('|'), seen = new Set(appState.logs.map(key)); let n = 0;
       a.forEach((x, i) => {
         const d = new Date(g(x, 'dateiso', 'date', 'tanggal')); if (isNaN(d)) return;
         const jr = String(g(x, 'jenis', 'type') || ''), jenis = /inc|masuk/i.test(jr) ? 'Income' : /sav|tabung/i.test(jr) ? 'Saving' : 'Expense';
         const nominal = Number(String(g(x, 'nominal', 'amount', 'jumlah') || 0).replace(/[^\d.-]/g, '')) || 0; if (nominal <= 0) return;
-        const id = g(x, 'id') || ('SHEET-' + Date.now() + i);
-        const dateISO = toLocalISO(d), l = { id, dateISO, dateDisp: d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), jenis, kategori: g(x, 'kategori', 'category') || 'Lainnya', catatan: g(x, 'catatan', 'notes', 'note') || '-', metode: g(x, 'metode', 'method') || 'Cash', nominal, status: /pending/i.test(String(g(x, 'status') || '')) ? 'Pending' : 'Done' };
-        const existing = appState.logs.find(row => String(row.id) === String(id));
-        if (existing) { Object.assign(existing, l); updated++; }
-        else { appState.logs.push(l); n++; }
+        const dateISO = toLocalISO(d), l = { id: g(x, 'id') || Date.now() + i, dateISO, dateDisp: d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), jenis, kategori: g(x, 'kategori', 'category') || 'Lainnya', catatan: g(x, 'catatan', 'notes', 'note') || '-', metode: g(x, 'metode', 'method') || 'Cash', nominal, status: g(x, 'status') || 'Lunas' };
+        if (!seen.has(key(l))) { seen.add(key(l)); appState.logs.push(l); n++; }
       });
       appState.logs.sort((p, q) => (p.dateISO < q.dateISO ? 1 : p.dateISO > q.dateISO ? -1 : 0)); saveStateToStorage();
       try { renderAll(); } catch (e) {}
-      st.textContent = 'Tersambung. ' + n + ' transaksi baru, ' + updated + ' diperbarui dari ' + a.length + ' baris.';
+      st.textContent = 'Tersambung. ' + n + ' transaksi baru dari ' + a.length + ' baris.';
     } catch (e) { st.textContent = 'Gagal terhubung (' + (e.message || e) + '). Di pratinjau Claude permintaan ke Google diblokir; fitur ini berjalan jika file dibuka di luar Claude atau dihosting sendiri.'; }
   }
 
