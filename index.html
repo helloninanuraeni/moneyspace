@@ -8017,6 +8017,17 @@ Saving Categories (comma separated)=Kategori Saving (pisahkan koma)`;
   badge.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:99999;padding:6px 12px;border-radius:999px;font:600 12px "Plus Jakarta Sans",sans-serif;background:#fff;color:#7C3252;box-shadow:0 2px 12px rgba(124,50,82,.18);cursor:pointer';
   badge.title = 'Klik untuk muat ulang data dari Spreadsheet';
   document.body.appendChild(badge);
+  const sendBtn = document.createElement('div');
+  sendBtn.textContent = '⬆ Kirim semua data ke Spreadsheet';
+  sendBtn.style.cssText = badge.style.cssText.replace('bottom:14px', 'bottom:52px');
+  sendBtn.title = 'Tulis seluruh data yang ada di aplikasi ke Spreadsheet sekarang';
+  document.body.appendChild(sendBtn);
+  sendBtn.addEventListener('click', () => {
+    if (!ready) { say('Belum tersambung — refresh halaman', true); return; } if (saving) return;
+    let ok = true;
+    try { ok = confirm('Isi spreadsheet akan DITIMPA dengan data yang ada di aplikasi sekarang. Lanjut?'); } catch (e) {}
+    if (ok) { clearTimeout(timer); timer = null; push(); }
+  });
   const say = (t, bad) => { badge.textContent = t; badge.style.color = bad ? '#E11D48' : '#7C3252'; };
 
   function pack() {
@@ -8067,7 +8078,7 @@ Saving Categories (comma separated)=Kategori Saving (pisahkan koma)`;
   function pull() {
     say('Memuat dari Spreadsheet…');
     google.script.run
-      .withSuccessHandler(d => { apply(d); ready = true; say('Tersambung ke Spreadsheet ✓'); })
+      .withSuccessHandler(d => { let err = null; try { apply(d); } catch (e) { err = e; console.error(e); } ready = true; if (err) say('Tersambung, tapi tampilan error: ' + err.message, true); else say('Tersambung ke Spreadsheet ✓'); })
       .withFailureHandler(e => say('Gagal memuat: ' + (e && e.message || e), true))
       .loadAll();
   }
@@ -8076,8 +8087,15 @@ Saving Categories (comma separated)=Kategori Saving (pisahkan koma)`;
     if (saving) { dirty = true; return; }
     saving = true; dirty = false; say('Menyimpan ke Spreadsheet…');
     google.script.run
-      .withSuccessHandler(() => { saving = false; say('Tersimpan ✓ ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })); if (dirty) push(); })
-      .withFailureHandler(e => { saving = false; say('Gagal menyimpan — akan dicoba lagi', true); })
+      .withSuccessHandler(() => {
+        saving = false;
+        const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+        const d = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        say('Tersimpan ✓ ' + t);
+        try { openToast('✅ Data terkoneksi & tersimpan ke Spreadsheet — ' + d + ', ' + t + ' WIB'); } catch (e) {}
+        if (dirty) push();
+      })
+      .withFailureHandler(e => { saving = false; console.error(e); say('Gagal menyimpan: ' + (e && e.message || e), true); try { openToast('⚠️ Gagal menyimpan ke Spreadsheet'); } catch (x) {} })
       .saveAll(pack());
   }
 
