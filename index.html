@@ -7379,6 +7379,9 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
   try { Object.assign(P, JSON.parse(localStorage.getItem(PK) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) {} };
   const toast = m => (typeof openToast === 'function' ? openToast(m) : null);
+  const IC = { globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/>', db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>', lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>', tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L2 12V2h10l8.6 8.6a2 2 0 010 2.8z"/><circle cx="7" cy="7" r="1.5"/>', sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>', shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>' };
+  const ico = n => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent);flex-shrink:0">' + IC[n] + '</svg>';
+  window.mnIco = ico;
   const E = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---------- Mode gelap ---------- */
@@ -7456,7 +7459,7 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
     return new Promise(res => {
       const d = document.createElement('div'); d.id = 'mnDlg';
       d.innerHTML = '<div class="mn-box"><div style="font-weight:800;font-size:15px;margin-bottom:6px"></div><p style="font-size:12px;color:#8C7A80;margin:0 0 12px"></p>' + (o.input ? '<input class="mn-in" style="text-align:center" type="' + o.input + '" inputmode="' + (o.input === 'password' ? 'numeric' : 'text') + '" maxlength="40" />' : '') + '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="mn-btn s" data-r="0">Batal</button><button class="mn-btn ' + (o.danger ? 'd' : '') + '" data-r="1"></button></div></div>';
-      d.querySelector('div>div').textContent = title; d.querySelector('p').textContent = msg; d.querySelector('[data-r="1"]').textContent = o.ok || 'OK';
+      d.querySelector('.mn-box>div').textContent = title; d.querySelector('p').textContent = msg; d.querySelector('[data-r="1"]').textContent = o.ok || 'OK';
       const inp = d.querySelector('input'); document.body.appendChild(d); if (inp) inp.focus();
       d.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; d.remove(); res(b.dataset.r === '1' ? (inp ? inp.value : true) : null); };
     });
@@ -7545,7 +7548,7 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
   const sel = (k, arr, lab) => '<div><p class="mn-h">' + lab + '</p><select class="mn-in" data-p="' + k + '">' + opt(arr, P[k]) + '</select></div>';
   const chk = (k, lab) => '<label class="mn-t"><input type="checkbox" data-p="' + k + '"' + (P[k] ? ' checked' : '') + ' /> ' + lab + '</label>';
   function prefsHTML() {
-    return '<h2 style="font-size:18px;font-weight:800;margin:0 0 16px">🎛 Preferensi Aplikasi</h2>' +
+    return '<h2 style="font-size:18px;font-weight:800;margin:0 0 16px;display:flex;align-items:center;gap:8px">' + ico('sliders') + 'Preferensi Aplikasi</h2>' +
       '<p class="mn-h">Tampilan</p><div class="mn-g" style="margin-bottom:18px">' + sel('theme', [['light', 'Terang'], ['dark', 'Gelap'], ['auto', 'Ikuti perangkat']], 'Mode') + '</div>' +
       '<p class="mn-h">Mata uang & format angka</p><div class="mn-g">' + sel('cur', [['Rp', 'Rp (Rupiah)'], ['$', '$ (Dolar)'], ['€', '€ (Euro)'], ['£', '£ (Pound)'], ['¥', '¥ (Yen)'], ['RM', 'RM (Ringgit)'], ['S$', 'S$ (Dolar SG)'], ['custom', 'Kustom…']], 'Simbol') +
       '<div><p class="mn-h">Simbol kustom</p><input class="mn-in" data-p="curCustom" maxlength="5" value="' + E(P.curCustom) + '" placeholder="mis. IDR" /></div>' +
@@ -7559,7 +7562,7 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
       '<p class="mn-h">Pengaturan OCR nota</p><div class="mn-g">' + sel('ocrEngine', [['auto', 'Otomatis (AI lalu cadangan)'], ['ai', 'Hanya AI Claude'], ['tesseract', 'Hanya Tesseract']], 'Mesin') + sel('ocrLang', [['both', 'Indonesia + Inggris'], ['id', 'Indonesia'], ['en', 'Inggris']], 'Bahasa nota') + sel('ocrMax', [[1000, 'Hemat (1000 px)'], [1600, 'Seimbang (1600 px)'], [2400, 'Detail (2400 px)']], 'Ukuran gambar dikirim') + '</div>';
   }
   function secHTML() {
-    return '<div style="border-top:1px solid var(--border-soft);padding-top:18px;margin-top:6px"><h3 style="font-size:15px;font-weight:800;margin:0 0 12px">🛡 Backup & Keamanan</h3>' +
+    return '<div style="border-top:1px solid var(--border-soft);padding-top:18px;margin-top:6px"><h3 style="font-size:15px;font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:8px">' + ico('shield') + 'Backup & Keamanan</h3>' +
       '<p class="mn-h">Backup data</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px"><button class="mn-btn" id="mnBk" type="button">Unduh backup</button><button class="mn-btn s" id="mnRs" type="button">Pulihkan dari file</button><input type="file" id="mnRsFile" accept=".json,application/json" hidden /></div><p id="mnLastBk" style="font-size:11px;color:#8C7A80;margin:0 0 16px"></p>' +
       '<p class="mn-h">Kunci aplikasi (PIN 4–6 angka)</p><div id="mnPinBox" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>' +
       '<p style="font-size:11px;color:#8C7A80;margin:8px 0 16px">PIN hanya mengunci layar di perangkat ini, bukan enkripsi data. Lupa PIN berarti data dihapus, jadi rutin backup.</p>' +
@@ -7569,7 +7572,7 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
     const p = $('mnPrev'); if (p) p.textContent = fmt(1234567.89);
     const l = $('mnLastBk'); if (l) l.textContent = P.lastBackup ? 'Backup terakhir: ' + new Date(P.lastBackup).toLocaleString('id-ID') : 'Belum pernah backup.';
     const b = $('mnPinBox'); if (!b) return;
-    b.innerHTML = (P.pin ? '<button class="mn-btn s" id="mnPinChg" type="button">Ubah PIN</button><button class="mn-btn s" id="mnPinOff" type="button">Hapus PIN</button><button class="mn-btn" id="mnLockNow" type="button">Kunci sekarang</button><select class="mn-in" style="width:auto" data-p="lockMin">' + opt([[0, 'Kunci saat dibuka'], [1, '+ idle 1 menit'], [5, '+ idle 5 menit'], [15, '+ idle 15 menit']], P.lockMin) + '</select>' : '<button class="mn-btn" id="mnPinSet" type="button">Pasang PIN</button>');
+    b.innerHTML = (P.pin ? '<button class="mn-btn s" id="mnPinChg" type="button">Ubah PIN</button><button class="mn-btn s" id="mnPinOff" type="button">Hapus PIN</button><button class="mn-btn" id="mnLockNow" type="button">Kunci sekarang</button><select class="mn-in" style="width:auto" data-p="lockMin">' + opt([[-1, 'Langsung kunci saat aplikasi ditutup'], [0, 'Kunci saat dibuka'], [1, '+ idle 1 menit'], [5, '+ idle 5 menit'], [15, '+ idle 15 menit']], P.lockMin) + '</select>' : '<button class="mn-btn" id="mnPinSet" type="button">Pasang PIN</button>');
   }
   async function askNewPin() {
     const a = await dlg('PIN baru', 'Masukkan 4–6 angka.', { input: 'password', ok: 'Lanjut' }); if (a === null) return false;
@@ -7597,7 +7600,7 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
       const id = e.target.id;
       if (id === 'mnBk') doBackup();
       else if (id === 'mnRs') $('mnRsFile').click();
-      else if (id === 'mnNotif') { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Notifikasi perangkat aktif.' : 'Notifikasi tidak diizinkan; pengingat tetap muncul di dalam aplikasi.'); } catch (x) { toast('Perangkat ini tidak mendukung notifikasi.'); } }
+      else if (id === 'mnNotif') { try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Notifikasi perangkat aktif.' : 'Notifikasi tidak bisa diaktifkan di pratinjau ini. Pengingat tetap muncul di dalam aplikasi saat terbuka.'); } catch (x) { toast('Perangkat ini tidak mendukung notifikasi.'); } }
       else if (id === 'mnPinSet') { if (await askNewPin()) { upd(); toast('PIN dipasang.'); } }
       else if (id === 'mnPinChg') { if ((await askOld()) && (await askNewPin())) { upd(); toast('PIN diubah.'); } }
       else if (id === 'mnPinOff') { if (await askOld()) { P.pin = null; P.salt = ''; P.lockMin = 0; save(); upd(); toast('PIN dihapus.'); } }
@@ -7606,10 +7609,283 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
     });
     $('mnRsFile').onchange = e => { if (e.target.files[0]) doRestore(e.target.files[0]); e.target.value = ''; };
   }
+  window.__mn = { P, save, dlg, hp, toast, lock, upd };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && P.pin && Number(P.lockMin) === -1) lock(); });
   mountUI(); mountThemeBtn(); mountAffirm(); lock();
 })();
 </script>
 
+<script>
+(function () {
+  'use strict';
+  const M = window.__mn, root = document.querySelector('#page-settings > div'); if (!M || !root) return;
+  const P = M.P, $ = id => document.getElementById(id), toast = M.toast;
+  const D = { 'Halo,': 'Hello,', 'Selamat datang kembali!': 'Welcome back!', 'Yuk lihat progres keuanganmu hari ini.': 'Let\u2019s check your financial progress today.', 'Catat Transaksi': 'Add Transaction', 'Target Impian': 'Dream Goals', 'Ekspor Data': 'Export Data', 'Daily Report & Batas Harian': 'Daily Report & Daily Limit', '\u25cf Aman Terkendali': '\u25cf Under Control', 'Terpakai Hari Ini': 'Spent Today', 'Batas Harian': 'Daily Limit', 'Sisa Budget': 'Budget Left', 'Alarm Jajan Harian': 'Daily Spending Alarm', 'Aman': 'Safe', 'Mendekati Limit': 'Near Limit', 'Bulan ini': 'This month', 'Total Saldo Aktif': 'Total Active Balance', 'Pemasukan': 'Income', 'Pengeluaran': 'Expense', 'Income vs Expense Bulan Ini': 'Income vs Expense This Month', 'Rincian Pengeluaran per Kategori': 'Expense Breakdown by Category', 'Komposisi kategori bulan ini': 'Category composition this month', 'Simpan': 'Save', 'Batal': 'Cancel', 'Mulai': 'Start', 'Setengah Jalan': 'Halfway', 'Tercapai': 'Achieved', 'Pilih Foto': 'Choose Photo', 'Memindai gambar...': 'Scanning image...', 'Scan Bukti Transfer / Nota (OCR)': 'Scan Transfer Receipt (OCR)', 'Upload foto nota / bukti transfer': 'Upload receipt / transfer photo', '\u2190 Kembali ke Beranda': '\u2190 Back to Home', 'Target Impian & Tabungan': 'Dream Goals & Savings', 'Total Target Impian': 'Total Dream Goals', 'Sudah Terkumpul': 'Collected', 'Sisa Kekurangan': 'Remaining', 'Sisa tagihan': 'Bills left', 'Sudah lunas': 'Paid off', 'Tambah': 'Add', 'Log Transaksi': 'Transaction Log', 'Tampilkan': 'Show', 'Laporan Keuangan': 'Financial Report', 'Rekening & Dompet': 'Accounts & Wallets', 'Pengeluaran Minggu Ini': 'This Week\u2019s Expenses', 'Kategori Overbudget': 'Over-budget Categories', 'Rata-rata Income / Bulan': 'Avg Income / Month', 'Rata-rata Expense / Bulan': 'Avg Expense / Month', 'Bulan Paling Hemat': 'Most Frugal Month', 'Bulan Paling Boros': 'Biggest Spending Month', 'Rincian Bulanan': 'Monthly Details', 'Bulan': 'Month', 'Judul Tagihan': 'Bill Title', 'Tanggal': 'Date', 'Peserta Patungan': 'Participants', 'Daftar Item Tagihan': 'Bill Items', 'Rincian Per Orang': 'Per-Person Breakdown', 'Kirim Rekap ke WhatsApp': 'Send Recap to WhatsApp', 'Profil & Preferensi': 'Profile & Preferences', 'Simpan Profil': 'Save Profile', 'Nama Panggilan': 'Nickname', 'Sub Judul Header': 'Header Subtitle', 'Tahun Aktif': 'Active Year', 'Afirmasi Keuangan': 'Financial Affirmation', 'AFIRMASI KEUANGAN': 'FINANCIAL AFFIRMATION', 'Ruang Sistem & Diagnostik': 'System & Diagnostics', 'Warna Teks': 'Text Color', 'Warna Aksen': 'Accent Color', 'Hapus Foto': 'Remove Photo', 'Pilih Avatar': 'Choose Avatar', 'Bahasa': 'Language', 'Koneksi Google Spreadsheet': 'Google Spreadsheet Connection', 'Web App URL Apps Script (/exec)': 'Apps Script Web App URL (/exec)', 'Tes & Tarik Data Spreadsheet Sekarang': 'Test & Pull Spreadsheet Data Now', 'Pengamanan & Akses': 'Security & Access', 'Halaman default saat dibuka': 'Default page on open', 'Terakhir dipakai': 'Last used', 'Harian': 'Daily', 'Mingguan': 'Weekly', 'Bulanan': 'Monthly', 'Tahunan': 'Annual', 'PIN ulang untuk tab Tahunan': 'Re-enter PIN for Annual tab', 'Tidak': 'No', 'Ya, minta PIN verifikasi': 'Yes, ask for PIN', 'Kategori Transaksi': 'Transaction Categories', 'Kategori Income (pisahkan koma)': 'Income Categories (comma separated)', 'Kategori Expense (pisahkan koma)': 'Expense Categories (comma separated)', 'Kategori Saving (pisahkan koma)': 'Saving Categories (comma separated)', 'Kunci aplikasi (PIN 4\u20136 angka)': 'App lock (4\u20136 digit PIN)', 'Langsung kunci saat aplikasi ditutup': 'Lock as soon as the app is closed', 'Kunci saat dibuka': 'Lock on open', 'Pasang PIN': 'Set PIN', 'Ubah PIN': 'Change PIN', 'Hapus PIN': 'Remove PIN', 'Kunci sekarang': 'Lock now' };
+  const PAIRS = `Hide=Sembunyikan
+Personal Finance Tracker 2027=Pencatat Keuangan Pribadi 2027
+Split Bill=Patungan
+Total Spent=Total Terpakai
+Remaining=Sisa
+MONTHLY BUDGET=BUDGET BULANAN
+Total Saving=Total Tabungan
+SAVING TARGET=TARGET TABUNGAN
+Target Progress=Progres Target
+Add Transaction=Tambah Transaksi
+DATE=TANGGAL
+TRANSACTION TYPE=JENIS TRANSAKSI
+PAYMENT STATUS=STATUS PEMBAYARAN
+Done=Selesai
+Pending=Menunggu
+CATEGORY (EXPENSE)=KATEGORI (EXPENSE)
+✎ Edit=✎ Ubah
++ Add Category=+ Tambah Kategori
+AMOUNT (IDR)=NOMINAL (IDR)
+PAYMENT METHOD=METODE PEMBAYARAN
++ Add Method=+ Tambah Metode
+NOTES=CATATAN
+THIS MONTH SUMMARY (DASHBOARD)=RINGKASAN BULAN INI (DASBOR)
+Remaining Balance=Sisa Saldo
+Total Income=Total Pemasukan
+Total Expense=Total Pengeluaran
+RECENT TRANSACTIONS=TRANSAKSI TERBARU
+Cashflow Calendar=Kalender Arus Kas
+Reminder=Pengingat
+Upcoming=Akan Datang
+Paid=Lunas
+Overdue=Terlambat
+All=Semua
+Saving=Tabungan
+All (Lifetime)=Semua (Seumur Hidup)
+TYPE=JENIS
+CATEGORY=KATEGORI
+AMOUNT=NOMINAL
+ACTIONS=AKSI
+Daily=Harian
+Weekly=Mingguan
+Monthly=Bulanan
+Annual=Tahunan
+Category Breakdown=Rincian Kategori
+Monthly Budget Overview=Ringkasan Budget Bulanan
+Design & Settings=Desain & Pengaturan
+App Title=Judul Aplikasi
+Custom Canvas Colors=Custom Warna Seluruh Canvas
+Outer Background=Background Luar
+Canvas Background=Background Canvas
+Sidebar Background=Background Sidebar
+MON=SEN
+TUE=SEL
+WED=RAB
+THU=KAM
+FRI=JUM
+SAT=SAB
+SUN=MIN
+January=Januari
+February=Februari
+March=Maret
+May=Mei
+June=Juni
+July=Juli
+August=Agustus
+October=Oktober
+December=Desember
+Add New Goal=Tambah Target Baru
+Dream / Goal Name=Nama Impian / Target
+Target Amount (Rp)=Nominal Target (Rp)
+Start Date=Tanggal Mulai
+Achievement Deadline=Deadline Tercapai
+Goal Status=Status Target
+Active=Aktif
+Paused=Jeda
+Save Goal=Simpan Target
+Save Toward Goal=Nabung buat Target
+Enter additional saving amount=Masukkan nominal tabungan tambahan
+Add Savings=Tambah Tabungan
+Edit Transaction=Edit Transaksi
+Type=Jenis
+Category=Kategori
+Payment Method=Metode Pembayaran
+Amount (Rp)=Nominal (Rp)
+Notes=Catatan
+Payment Status=Status Pembayaran
+Add Account / Wallet=Tambah Rekening / Dompet
+Account / Wallet Name=Nama Rekening / Dompet
+Funding Source Type=Tipe Sumber Dana
+Active Balance (Rp)=Saldo Aktif (Rp)
+Edit Categories=Edit Kategori
+Add New Category=Tambah Kategori Baru
+Enter a new name=Masukkan nama baru
+Add Item=Tambahkan
+Export Financial Data=Ekspor Data Keuangan
+Choose a report period, then convert to PDF.=Pilih periode laporan lalu konversi menjadi PDF.
+Period Type=Jenis Periode
+Date Range=Rentang Tanggal
+Month Range=Rentang Bulan
+Choose Date=Pilih Tanggal
+From Date=Dari Tanggal
+To Date=Sampai Tanggal
+Year=Tahun
+From Month=Dari Bulan
+To Month=Sampai Bulan
+Report Year=Tahun Laporan
+Add Reminder=Tambah Pengingat
+Bill & installment schedule synced to Google Calendar.=Jadwal tagihan & cicilan yang disinkron ke Google Calendar.
+Reminder Name=Nama Pengingat
++ Manage=+ Kelola
+Frequency=Frekuensi
+Every Month=Setiap Bulan
+Every Year=Setiap Tahun
+One Time=Sekali Saja
+Edit Category List=Edit Daftar Kategori
+Close=Tutup
+Bills=Tagihan
+Monthly Date (1–31)=Tanggal Bulanan (1–31)
+Due Date=Tanggal Jatuh Tempo
+Google Calendar Notification=Notifikasi Google Calendar
+D-1 & Due Day=H-1 & Hari-H
+D-3 & Due Day=H-3 & Hari-H
+Due day only=Hari-H saja
+Save & Sync=Simpan & Sync
+Google Calendar Connection=Koneksi Google Calendar
+Default Event Time=Jam Event Default
+Save Connection=Simpan Koneksi
+Automatic Receipt Scan (OCR)=Scan Nota Otomatis (OCR)
+Upload a receipt photo or paste receipt text=Upload foto struk atau tempel teks nota
+Receipt Text Input=Input Teks Nota
+Click to choose a receipt photo=Klik untuk pilih foto struk / nota
+Supports JPG, PNG, WEBP=Mendukung JPG, PNG, WEBP
+Paste or Type Receipt Items=Tempel atau Ketik Daftar Item Nota
+Sample Text=Contoh Teks
+Process Receipt Text=Proses Teks Nota
+Receipt Photo Ready to Scan=Foto Nota Siap Dipindai
+Click Scan Receipt Text to read items & prices=Klik Scan Teks Nota untuk membaca item & harga
+🔍 Scan Receipt Text=🔍 Scan Teks Nota
+Processing OCR...=Memproses OCR...
+Detected Items=Item Terdeteksi
++ Add Row=+ Tambah Baris
+Send to Split Bill=Masukkan ke Split Bill
+Daily Transactions=Transaksi Harian
+Save Transaction=Simpan Transaksi
+Open in Daily Report →=Buka di Laporan Harian →
+Receipt Scan OCR=Scan Nota OCR
+Upload Photo=Upload Foto
+Fill Sample Receipt=Isi Contoh Nota
+Tax (%)=Pajak (%)
+Discount=Diskon
+Includes 10% Tax & 5% Service=Termasuk Pajak 10% & Service 5%
++ Record Share=+ Catat Bagian
+to Transaction Log=ke Log Transaksi
+Choose / Type Emoji=Pilih / Ketik Emoji
+Use=Pakai
+Avatar Background Color=Warna Latar Avatar
+Custom Color=Warna Kustom
+Saving Target / Month (Rp)=Target Saving / Bulan (Rp)
+Daily Budget (Rp)=Budget Harian (Rp)
+Monthly Budget (Rp)=Budget Bulanan (Rp)
+✎ Edit Categories=✎ Edit Kategori
+App Preferences=Preferensi Aplikasi
+Appearance=Tampilan
+Mode=Mode
+Light=Terang
+Dark=Gelap
+Follow device=Ikuti perangkat
+Currency & number format=Mata uang & format angka
+Symbol=Simbol
+Number separator=Pemisah angka
+Decimals=Desimal
+No decimals=Tanpa desimal
+2 decimals=2 desimal
+Symbol position=Posisi simbol
+Before amount=Sebelum angka
+After amount=Sesudah angka
+General reminders (active while the app is open)=Pengingat umum (aktif saat aplikasi terbuka)
+Remind me to log transactions=Ingatkan catat transaksi
+Daily limit alert=Peringatan batas harian
+Allow device notifications=Izinkan notifikasi perangkat
+Receipt OCR settings=Pengaturan OCR nota
+Engine=Mesin
+Receipt language=Bahasa nota
+Backup & Security=Backup & Keamanan
+Backup data=Backup data
+Download backup=Unduh backup
+Restore from file=Pulihkan dari file
+Danger zone=Zona berbahaya
+Delete all transactions=Hapus semua transaksi
+Income Categories (comma separated)=Kategori Income (pisahkan koma)
+Expense Categories (comma separated)=Kategori Expense (pisahkan koma)
+Saving Categories (comma separated)=Kategori Saving (pisahkan koma)`;
+  const I2E = {}, E2I = {};
+  Object.keys(D).forEach(k => { I2E[k] = D[k]; E2I[D[k]] = k; });
+  ['Aman', 'Mendekati Limit', '\u25cf Aman Terkendali'].forEach(k => { delete E2I[I2E[k]]; delete I2E[k]; });
+  PAIRS.split('\n').forEach(l => { const i = l.indexOf('='); if (i < 1) return; const e = l.slice(0, i).trim(), x = l.slice(i + 1).trim(); if (e && x && e !== x) { E2I[e] = x; I2E[x] = e; } });
+  const NOTR = '#dailyStatusBadge,#dailyKnobNote,#mascotBubble,#mnAffText,textarea,script,style', SUBS = {};
+  const okN = n => n.parentElement && !n.parentElement.closest(NOTR);
+  const subs = m => Object.keys(m).filter(k => k.length >= 7).sort((a, b) => b.length - a.length);
+  const SUBK = { en: subs(I2E), id: subs(E2I) };
+  function tr(n) {
+    if (!okN(n)) return; const t = n.nodeValue, k = t.trim(); if (!k) return;
+    const m = P.lang === 'en' ? I2E : E2I, v = m[k]; if (v) { if (v !== k) n.nodeValue = t.replace(k, v); return; }
+    if (/20\d\d/.test(t) && t.length < 90) { let o = t; SUBK[P.lang === 'en' ? 'en' : 'id'].forEach(s => { if (o.includes(s)) o = o.split(s).join(m[s]); }); if (o !== t) n.nodeValue = o; }
+  }
+  function walk(r) { if (r.nodeType === 3) return tr(r); const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, { acceptNode: n => (okN(n) ? 1 : 2) }); let n; while ((n = w.nextNode())) tr(n); }
+  function applyLang() { document.documentElement.lang = P.lang === 'en' ? 'en' : 'id'; walk(document.body); }
+  new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') tr(m.target); else m.addedNodes.forEach(x => { if (x.nodeType === 1 || x.nodeType === 3) walk(x); }); }); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  const card = (h, body) => { const d = document.createElement('div'); d.className = 'mn-card'; d.innerHTML = '<h2 style="font-size:16px;font-weight:800;margin:0 0 14px;display:flex;align-items:center;gap:8px">' + h + '</h2>' + body; return d; };
+  const opt = (a, c) => a.map(([v, t]) => '<option value="' + v + '"' + (String(v) === String(c) ? ' selected' : '') + '>' + t + '</option>').join('');
+  const c1 = card(mnIco('globe') + 'Bahasa', '<select class="mn-in" id="lgSel">' + opt([['id', 'Bahasa Indonesia'], ['en', 'English']], P.lang || 'id') + '</select><p style="font-size:11px;color:#8C7A80;margin:8px 0 0">Menerjemahkan menu, judul, dan label utama. Data dan nama kategori milik Anda tidak diubah.</p>');
+  const c2 = card(mnIco('db') + 'Koneksi Google Spreadsheet', '<p class="mn-h">Web App URL Apps Script (/exec)</p><input class="mn-in" id="gsUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" /><button class="mn-btn s" id="gsTest" type="button" style="width:100%;margin-top:10px;padding:12px">Tes & Tarik Data Spreadsheet Sekarang</button><p id="gsSt" style="font-size:11px;color:#8C7A80;margin:8px 0 0"></p>');
+  const c3 = card(mnIco('lock') + 'Pengamanan & Akses', '<div class="mn-g"><div><p class="mn-h">Halaman default saat dibuka</p><select class="mn-in" id="dpSel">' + opt([['last', 'Terakhir dipakai'], ['Daily', 'Harian'], ['Weekly', 'Mingguan'], ['Monthly', 'Bulanan'], ['Annual', 'Tahunan']], P.defPeriod || 'last') + '</select></div><div><p class="mn-h">PIN ulang untuk tab Tahunan</p><select class="mn-in" id="rpSel">' + opt([[0, 'Tidak'], [1, 'Ya, minta PIN verifikasi']], P.rePin ? 1 : 0) + '</select></div></div><div id="pinSlot" style="margin-top:16px"></div>');
+  const cat = (k, l) => '<div><p class="mn-h">' + l + '</p><input class="mn-in" data-cat="' + k + '" /></div>';
+  const c4 = card(mnIco('tag') + 'Kategori Transaksi', '<div style="display:grid;gap:12px">' + cat('Income', 'Kategori Income (pisahkan koma)') + cat('Expense', 'Kategori Expense (pisahkan koma)') + cat('Saving', 'Kategori Saving (pisahkan koma)') + '</div><p style="font-size:11px;color:#8C7A80;margin:8px 0 0">Mengubah nama tidak mengubah kategori pada transaksi yang sudah tercatat.</p>');
+  root.prepend(c4); root.prepend(c3); root.prepend(c2); root.prepend(c1);
+  const pb = $('mnPinBox'); if (pb) { const s = $('pinSlot'); [pb.previousElementSibling, pb, pb.nextElementSibling].forEach(x => x && s.appendChild(x)); }
+  $('gsUrl').value = P.sheetUrl || '';
+  c4.querySelectorAll('[data-cat]').forEach(i => { i.value = (appState.categories[i.dataset.cat] || []).join(','); });
+
+  const OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  const g = (o, ...ks) => { for (const k of ks) for (const z in o) if (z.toLowerCase() === k) return o[z]; };
+  async function pull() {
+    const u = (P.sheetUrl || '').trim(), st = $('gsSt');
+    if (!OK.test(u)) { st.textContent = 'URL tidak valid: harus diawali https://script.google.com/macros/s/ dan diakhiri /exec.'; return; }
+    st.textContent = 'Menghubungkan\u2026';
+    try {
+      const r = await fetch(u + '?action=pull'); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(), a = Array.isArray(j) ? j : (j.logs || j.data || j.transactions || j.rows); if (!Array.isArray(a)) throw new Error('format data tidak dikenali');
+      const key = l => [l.dateISO, l.jenis, l.kategori, l.nominal].join('|'), seen = new Set(appState.logs.map(key)); let n = 0;
+      a.forEach((x, i) => {
+        const d = new Date(g(x, 'dateiso', 'date', 'tanggal')); if (isNaN(d)) return;
+        const jr = String(g(x, 'jenis', 'type') || ''), jenis = /inc|masuk/i.test(jr) ? 'Income' : /sav|tabung/i.test(jr) ? 'Saving' : 'Expense';
+        const nominal = Number(String(g(x, 'nominal', 'amount', 'jumlah') || 0).replace(/[^\d.-]/g, '')) || 0; if (nominal <= 0) return;
+        const dateISO = toLocalISO(d), l = { id: g(x, 'id') || Date.now() + i, dateISO, dateDisp: d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }), jenis, kategori: g(x, 'kategori', 'category') || 'Lainnya', catatan: g(x, 'catatan', 'notes', 'note') || '-', metode: g(x, 'metode', 'method') || 'Cash', nominal, status: g(x, 'status') || 'Lunas' };
+        if (!seen.has(key(l))) { seen.add(key(l)); appState.logs.push(l); n++; }
+      });
+      appState.logs.sort((p, q) => (p.dateISO < q.dateISO ? 1 : p.dateISO > q.dateISO ? -1 : 0)); saveStateToStorage();
+      try { renderAll(); } catch (e) {}
+      st.textContent = 'Tersambung. ' + n + ' transaksi baru dari ' + a.length + ' baris.';
+    } catch (e) { st.textContent = 'Gagal terhubung (' + (e.message || e) + '). Di pratinjau Claude permintaan ke Google diblokir; fitur ini berjalan jika file dibuka di luar Claude atau dihosting sendiri.'; }
+  }
+
+  const _sp = window.setReportPeriod; let okPin = false;
+  window.setReportPeriod = function (p) {
+    if (p !== 'Annual') okPin = false;
+    if (p === 'Annual' && P.rePin && P.pin && !okPin) { M.dlg('Verifikasi PIN', 'Masukkan PIN untuk membuka laporan Tahunan.', { input: 'password', ok: 'Buka' }).then(async v => { if (v === null) return; if ((await M.hp(v, P.salt)) === P.pin) { okPin = true; _sp(p); } else toast('PIN salah.'); }); return; }
+    return _sp.apply(this, arguments);
+  };
+
+  root.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'lgSel') { P.lang = t.value; M.save(); applyLang(); toast(P.lang === 'en' ? 'Language: English' : 'Bahasa: Indonesia'); }
+    else if (t.id === 'gsUrl') { const v = t.value.trim(); if (v && !OK.test(v)) { toast('URL harus berakhir /exec.'); return; } P.sheetUrl = v; M.save(); toast('URL tersimpan.'); }
+    else if (t.id === 'dpSel') { P.defPeriod = t.value; M.save(); toast('Halaman default disimpan.'); }
+    else if (t.id === 'rpSel') { P.rePin = t.value === '1'; M.save(); toast(P.rePin && !P.pin ? 'Pasang PIN dulu agar verifikasi aktif.' : 'Disimpan.'); }
+    else if (t.dataset && t.dataset.cat) { const a = [...new Set(t.value.split(',').map(s => s.trim()).filter(Boolean))]; if (!a.length) { toast('Minimal satu kategori.'); t.value = appState.categories[t.dataset.cat].join(','); return; } appState.categories[t.dataset.cat] = a; t.value = a.join(','); saveStateToStorage(); toast('Kategori ' + t.dataset.cat + ' disimpan.'); }
+  });
+  $('gsTest').onclick = pull;
+  applyLang();
+  if (P.defPeriod && P.defPeriod !== 'last' && !(P.defPeriod === 'Annual' && P.rePin && P.pin)) { try { _sp(P.defPeriod); } catch (e) {} }
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 (function () {
@@ -7657,6 +7933,30 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
     return c.toDataURL('image/png');
   }
 
+  /* Tangkap grafik asli dari halaman Laporan (sama dengan tampilan web) */
+  async function webCharts() {
+    const $ = id => document.getElementById(id), root = document.documentElement, dark = root.classList.contains('mn-dark'), out = [];
+    const per = { Harian: 'Daily', Mingguan: 'Weekly', Bulanan: 'Monthly', Tahunan: 'Annual' }[currentExportPeriod];
+    if (!window.html2canvas || !per || appState.reportPeriod !== per) return out;
+    if ((per === 'Daily' || per === 'Weekly') && $('expSingleDate') && $('reportDatePicker') && $('expSingleDate').value !== $('reportDatePicker').value) return out;
+    const ids = { Daily: ['periodDonutCard'], Weekly: ['weeklyDailyChart', 'weeklyCategoryBreakdown'], Monthly: ['moBreakdownContainer', 'moBudgetOverviewList'], Annual: ['annualCashflowChart'] }[per];
+    const first = $(ids[0]), pg = first && first.closest('.page-view'); if (!pg) return out;
+    const wasHidden = pg.classList.contains('hidden'), oldCss = pg.style.cssText;
+    try {
+      if (typeof renderReports === 'function') renderReports();
+      if (dark) root.classList.remove('mn-dark');
+      if (wasHidden) { pg.classList.remove('hidden'); pg.style.cssText += ';position:fixed;left:-12000px;top:0;width:1000px;display:block'; }
+      await new Promise(r => setTimeout(r, 150));
+      for (const id of ids) {
+        const el = $(id); if (!el || !el.offsetHeight || !el.textContent.trim()) continue;
+        const card = el.closest('.bg-white') || el, cv = await window.html2canvas(card, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+        out.push({ url: cv.toDataURL('image/png'), w: cv.width, h: cv.height });
+      }
+    } catch (e) { console.warn('webCharts', e); out.length = 0; }
+    finally { if (wasHidden) { pg.classList.add('hidden'); pg.style.cssText = oldCss; } if (dark) root.classList.add('mn-dark'); }
+    return out;
+  }
+
   async function makePdf() {
     const J = window.jspdf && window.jspdf.jsPDF; if (!J) return toast('Pustaka PDF belum termuat. Coba lagi sebentar.');
     const res = getFilteredExportTransactions(), rows = res.rows.slice().sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0));
@@ -7672,10 +7972,15 @@ html.mn-dark img,html.mn-dark video,html.mn-dark #mascotSvg{filter:invert(1) hue
     const cards = [['Total Income', inc, '#047857'], ['Total Expense', exp, '#E11D48'], ['Total Saving', sav, '#0369A1'], ['Selisih', inc - exp, '#7C3252']], cw = (CW - 12) / 4;
     cards.forEach((c, i) => { const x = M + i * (cw + 4); fc('#FDF2F6'); doc.roundedRect(x, y, cw, 18, 2.5, 2.5, 'F'); tc('#8C7A80'); doc.setFontSize(7); doc.setFont('helvetica', 'bold'); doc.text(c[0].toUpperCase(), x + 3, y + 6); tc(c[2]); doc.setFontSize(10.5); doc.text(money(c[1]), x + 3, y + 13.5, { maxWidth: cw - 6 }); });
     y += 26;
+    const shots = await webCharts();
+    if (shots.length) {
+      shots.forEach(s => { let w = CW, h = CW * s.h / s.w; if (h > 120) { h = 120; w = h * s.w / s.h; } if (y + h > 282) { doc.addPage(); y = M; } doc.addImage(s.url, 'PNG', M + (CW - w) / 2, y, w, h); y += h + 6; });
+    } else {
     const b = barChart(inc, exp, sav), d = donut(rows), t = trend(rows), cwid = (CW - 6) / 2, ch = cwid * 420 / 900;
     if (y + ch > 280) { doc.addPage(); y = M; }
     doc.addImage(b, 'PNG', M, y, cwid, ch); if (d) doc.addImage(d, 'PNG', M + cwid + 6, y, cwid, ch); y += ch + 6;
     if (t) { const th = CW * 420 / 1800; if (y + th > 280) { doc.addPage(); y = M; } doc.addImage(t, 'PNG', M, y, CW, th); y += th + 8; }
+    }
     const cols = [['Tanggal', 24], ['Jenis', 18], ['Kategori', 34], ['Catatan', 52], ['Metode', 24], ['Nominal', 30]];
     const head = () => { fc('#FDF2F6'); doc.rect(M, y, CW, 8, 'F'); tc('#7C3252'); doc.setFont('helvetica', 'bold'); doc.setFontSize(8); let x = M; cols.forEach(([n, w], i) => { if (i === 5) doc.text(n.toUpperCase(), x + w - 2, y + 5.4, { align: 'right' }); else doc.text(n.toUpperCase(), x + 2, y + 5.4); x += w; }); y += 8; doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); };
     if (y + 24 > 285) { doc.addPage(); y = M; }
